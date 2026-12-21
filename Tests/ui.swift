@@ -26,7 +26,30 @@ func walk(_ element: AXUIElement, _ depth: Int = 0, _ visit: (AXUIElement, Int) 
 }
 guard let extras = get(root, "AXExtrasMenuBar") else { print("No top bar icon found"); exit(3) }
 let icon = (get(extras as! AXUIElement, "AXChildren") as? [AXUIElement])?.first
-let places = ((get(root, "AXWindows") as? [AXUIElement]) ?? []) + [icon].compactMap { $0 }
+
+/// macOS doesn't list a drop-down panel among the app's windows, so look at what is
+/// on screen just below the icon and follow it up to the whole panel.
+func panelBelowIcon() -> AXUIElement? {
+    guard let icon, let position = get(icon, "AXPosition"), let size = get(icon, "AXSize") else { return nil }
+    var corner = CGPoint.zero, area = CGSize.zero
+    AXValueGetValue(position as! AXValue, .cgPoint, &corner)
+    AXValueGetValue(size as! AXValue, .cgSize, &area)
+    var hit: AXUIElement?
+    AXUIElementCopyElementAtPosition(AXUIElementCreateSystemWide(), Float(corner.x + area.width / 2),
+                                     Float(corner.y + area.height + 50), &hit)
+    guard var element = hit else { return nil }
+    var owner: pid_t = 0
+    AXUIElementGetPid(element, &owner)
+    guard owner == app.processIdentifier else { return nil }
+    while let parent = get(element, "AXParent") {
+        let parent = parent as! AXUIElement
+        let role = get(parent, "AXRole") as? String ?? ""
+        if ["AXApplication", "AXMenuBar", "AXMenuBarItem"].contains(role) { break }
+        element = parent
+    }
+    return element
+}
+let places = [panelBelowIcon()].compactMap { $0 } + ((get(root, "AXWindows") as? [AXUIElement]) ?? [])
 
 func find(_ text: String, role: String? = nil) -> AXUIElement? {
     var found: AXUIElement?
