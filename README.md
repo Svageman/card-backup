@@ -21,6 +21,10 @@ Card Backup opens when it's ready. Drag it from the `build` folder into Applicat
 
 Card Backup keeps a memory card icon in the top bar, near the battery. It shows the percentage while copying. Click it to open the window, eject the card or quit. Closing the window doesn't quit the app, so it still notices when you insert a card.
 
+## Updating
+
+Card Backup looks for a new version when it opens. When there is one, click **Update Now** in the window or the top bar menu. The app replaces itself and reopens. Your settings and backups stay as they are.
+
 ## How it behaves
 
 - It never changes or deletes anything on the card, and never replaces a file on the drive.

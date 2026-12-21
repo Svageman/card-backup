@@ -5,11 +5,12 @@ import SwiftUI
 struct CardBackupApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) private var delegate
     @ObservedObject private var model = BackupModel.shared
+    @ObservedObject private var updater = Updater.shared
 
     var body: some Scene {
         // The icon in the top bar, next to the battery and clock.
         MenuBarExtra {
-            MenuBarMenu(model: model, openWindow: { delegate.showWindow() })
+            MenuBarMenu(model: model, updater: updater, openWindow: { delegate.showWindow() })
         } label: {
             Image(systemName: model.menuBarIcon)
             if let percent = model.percentDone { Text(percent) }
@@ -19,6 +20,7 @@ struct CardBackupApp: App {
 
 private struct MenuBarMenu: View {
     @ObservedObject var model: BackupModel
+    @ObservedObject var updater: Updater
     let openWindow: () -> Void
 
     var body: some View {
@@ -35,6 +37,11 @@ private struct MenuBarMenu: View {
             }
         }
         Divider()
+        Button(updater.buttonTitle) {
+            updater.buttonPressed()
+            openWindow()
+        }
+        .disabled(updater.isBusy || model.isRunning)
         Button("Quit Card Backup") { NSApp.terminate(nil) }
     }
 }
@@ -46,6 +53,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationDidFinishLaunching(_ notification: Notification) {
         BackupModel.shared.onCardInserted = { [weak self] in self?.showWindow() }
         showWindow()
+        Updater.shared.check(quietly: true)
     }
 
     func showWindow() {

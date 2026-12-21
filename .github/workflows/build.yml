@@ -16,7 +16,7 @@ jobs:
       - name: Run the tests
         run: swift test
       - name: Build the app
-        run: OPEN_APP=no ./build-app.sh
+        run: BUILD_NUMBER=$GITHUB_RUN_NUMBER OPEN_APP=no ./build-app.sh
       - name: Run the tests again on an exFAT disk, the format most cards and drives use
         run: |
           hdiutil create -size 600m -fs ExFAT -volname TESTDRIVE drive.dmg
@@ -25,6 +25,8 @@ jobs:
           TMPDIR=/Volumes/TESTDRIVE/tmp swift test
       - name: Back up a card through the app itself
         run: ./Tests/run-app-test.sh
+      - name: Update an old copy of the app through its own button
+        run: ./Tests/run-update-test.sh
       - name: Save pictures of the test
         if: always()
         env:

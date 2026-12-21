@@ -26,6 +26,7 @@ struct ContentView: View {
 
 private struct SetupView: View {
     @ObservedObject var model: BackupModel
+    @ObservedObject private var updater = Updater.shared
     @FocusState private var nameFocused: Bool
 
     var body: some View {
@@ -64,6 +65,18 @@ private struct SetupView: View {
                 .controlSize(.large)
                 .disabled(!model.canStart)
         }
+
+        Spacer()
+        HStack {
+            if case .available = updater.state { Text("A new version is ready.") }
+            if case .failed(let message) = updater.state {
+                Text(message).fixedSize(horizontal: false, vertical: true)
+            }
+            Spacer()
+            Button(updater.buttonTitle) { updater.buttonPressed() }.disabled(updater.isBusy)
+        }
+        .font(.callout)
+        .foregroundStyle(.secondary)
     }
 }
 

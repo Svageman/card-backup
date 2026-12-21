@@ -17,6 +17,9 @@ rm -rf "$app"
 mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources"
 cp "$(swift build -c release --show-bin-path)/CardBackup" "$app/Contents/MacOS/CardBackup"
 cp Info.plist "$app/Contents/Info.plist"
+if [ -n "${BUILD_NUMBER:-}" ]; then
+    plutil -replace CFBundleVersion -string "$BUILD_NUMBER" "$app/Contents/Info.plist"
+fi
 cp AppIcon.icns "$app/Contents/Resources/AppIcon.icns"
 codesign --force --sign - "$app"
 
