@@ -25,12 +25,16 @@ jobs:
           TMPDIR=/Volumes/TESTDRIVE/tmp swift test
       - name: Back up a card through the app itself
         run: ./Tests/run-app-test.sh
-      - uses: actions/upload-artifact@v4
+      - name: Save pictures of the test
         if: always()
-        with:
-          name: screenshots
-          path: screenshots
-          if-no-files-found: ignore
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          ls screenshots/*.png || exit 0
+          gh release view test-pictures >/dev/null 2>&1 ||
+            gh release create test-pictures --prerelease --title "Test pictures" --notes "From the latest automatic tests."
+          for f in screenshots/*.png; do cp "$f" "screenshots/$GITHUB_REF_NAME-$(basename "$f")"; done
+          gh release upload test-pictures --clobber screenshots/"$GITHUB_REF_NAME"-*.png
       - name: Zip the app
         run: ditto -c -k --keepParent "build/Card Backup.app" "build/Card Backup.zip"
       - name: Publish the app under Releases
@@ -41,5 +45,5 @@ jobs:
           mv "build/Card Backup.zip" build/Card-Backup.zip
           gh release create "build-$GITHUB_RUN_NUMBER" --target "$GITHUB_SHA" \
             --title "Card Backup, build $GITHUB_RUN_NUMBER" \
-            --notes "Download Card-Backup.zip below. The pictures are from the automatic test." \
-            build/Card-Backup.zip screenshots/*.png
+            --notes "Download Card-Backup.zip below." \
+            build/Card-Backup.zip
