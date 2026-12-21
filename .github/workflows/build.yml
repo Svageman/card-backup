@@ -49,3 +49,6 @@ jobs:
             --title "Card Backup, build $GITHUB_RUN_NUMBER" \
             --notes "Download Card-Backup.zip below." \
             build/Card-Backup.zip
+      - name: Update from the published release, like a real user
+        if: github.ref == 'refs/heads/main'
+        run: ./Tests/run-live-update-test.sh
