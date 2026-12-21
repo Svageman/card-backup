@@ -51,4 +51,6 @@ jobs:
             build/Card-Backup.zip
       - name: Update from the published release, like a real user
         if: github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: ./Tests/run-live-update-test.sh
