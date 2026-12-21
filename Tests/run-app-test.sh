@@ -48,22 +48,8 @@ check_running "after finishing"
 screencapture -x screenshots/3-finished.png
 [ "$(ls "$project" | grep -cE '^[0-9]{4}_')" = 41 ] || fail "wrong number of files"
 
-osascript <<'SCRIPT' || fail "couldn't press Eject"
-tell application "System Events" to tell process "CardBackup"
-    set found to ""
-    repeat with item_ in (entire contents of window 1)
-        if role of item_ is "AXButton" then
-            set label_ to ((name of item_) as text) & "/" & ((description of item_) as text)
-            set found to found & label_ & ", "
-            if label_ contains "Eject Card" then
-                click item_
-                return "pressed Eject Card"
-            end if
-        end if
-    end repeat
-    error "Buttons found: " & found
-end tell
-SCRIPT
+# Eject Card is the window's default button, so Return presses it.
+osascript -e 'tell application "System Events" to key code 36' || fail "couldn't press Return"
 sleep 5
 check_running "after ejecting"
 screencapture -x screenshots/4-ejected.png

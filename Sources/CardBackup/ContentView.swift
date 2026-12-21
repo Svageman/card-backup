@@ -146,7 +146,9 @@ private struct FinishedView: View {
             if model.ejected {
                 Text("Ejected. You can take the card out.").foregroundStyle(.secondary)
             } else if result.everythingMatches {
-                Button("Eject Card") { model.ejectCard() }.buttonStyle(.borderedProminent)
+                Button("Eject Card") { model.ejectCard() }
+                    .buttonStyle(.borderedProminent)
+                    .keyboardShortcut(.defaultAction)
             }
             Button("Done") { model.startOver() }
         }
