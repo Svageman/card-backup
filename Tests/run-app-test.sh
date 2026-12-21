@@ -9,6 +9,7 @@ mkdir -p card/DCIM/100TEST screenshots
 fail() {
     echo "FAILED: $1"
     screencapture -x screenshots/failed.png || true
+    build/ui dump || true
     sleep 5
     cat ~/Library/Logs/DiagnosticReports/CardBackup*.ips 2>/dev/null | head -c 6000 || true
     exit 1
@@ -28,16 +29,14 @@ check_running "after opening"
 hdiutil attach -quiet card.dmg
 sleep 5
 check_running "after inserting the card"
+build/ui has "Back Up Card" || fail "the panel didn't drop down when the card went in"
 screencapture -x screenshots/1-card-inserted.png
 
-osascript -e 'tell application "System Events" to tell process "CardBackup"
-    set frontmost to true
-    keystroke "Test Project"
-    delay 1
-    key code 36
-end tell'
-for n in $(seq 1 60); do
-    sleep 0.5
+osascript -e 'tell application "System Events" to keystroke "Test Project"'
+sleep 1
+build/ui press "Back Up Card" || fail "couldn't press Back Up Card"
+for n in $(seq 1 120); do
+    sleep 0.25
     check_running "while copying"
     [ "$n" = 2 ] && screencapture -x screenshots/2-copying.png
     ls "$project/Backup reports/"*.txt >/dev/null 2>&1 && break
@@ -48,8 +47,7 @@ check_running "after finishing"
 screencapture -x screenshots/3-finished.png
 [ "$(ls "$project" | grep -cE '^[0-9]{4}_')" = 41 ] || fail "wrong number of files"
 
-# Eject Card is the window's default button, so Return presses it.
-osascript -e 'tell application "System Events" to key code 36' || fail "couldn't press Return"
+build/ui press "Eject Card" || fail "couldn't press Eject Card"
 sleep 5
 check_running "after ejecting"
 screencapture -x screenshots/4-ejected.png

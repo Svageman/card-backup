@@ -23,10 +23,14 @@ jobs:
           hdiutil attach drive.dmg
           mkdir /Volumes/TESTDRIVE/tmp
           TMPDIR=/Volumes/TESTDRIVE/tmp swift test
+      - name: Build the tool that presses the app's buttons
+        run: swiftc Tests/ui.swift -o build/ui
       - name: Back up a card through the app itself
         run: ./Tests/run-app-test.sh
       - name: Update an old copy of the app through its own button
         run: ./Tests/run-update-test.sh
+      - name: Open quietly at login, with only the top bar icon
+        run: ./Tests/run-login-test.sh
       - name: Save pictures of the test
         if: always()
         env:

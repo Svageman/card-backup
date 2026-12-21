@@ -19,11 +19,16 @@ Card Backup opens when it's ready. Drag it from the `build` folder into Applicat
 
 ## The top bar icon
 
-Card Backup keeps a memory card icon in the top bar, near the battery. It shows the percentage while copying. Click it to open the window, eject the card or quit. Closing the window doesn't quit the app, so it still notices when you insert a card.
+Card Backup keeps a memory card icon in the top bar, near the battery. It shows the percentage while copying.
+
+- Click it, or insert a card, and a small panel drops down where you do everything. Right-click the icon to quit.
+- Click anywhere else to close the panel. A running backup carries on.
+- There is no Dock icon, because the app lives in the top bar.
+- The app opens quietly when you log in, so the icon is always there. Turn this off with the switch in the panel.
 
 ## Updating
 
-Card Backup looks for a new version when it opens. When there is one, click **Update Now** in the window or the top bar menu. The app replaces itself and reopens. Your settings and backups stay as they are.
+Card Backup looks for a new version when it opens. When there is one, click **Update Now** in the panel. The app replaces itself and reopens. Your settings and backups stay as they are.
 
 ## How it behaves
 
@@ -37,4 +42,4 @@ Card Backup looks for a new version when it opens. When there is one, click **Up
 
 ## For developers
 
-The copying code is in `Sources/BackupCore`, the window is in `Sources/CardBackup`. Run the tests with `swift test` (on a Mac this needs the full Xcode).
+The copying code is in `Sources/BackupCore`, the panel is in `Sources/CardBackup`. Run the tests with `swift test` (on a Mac this needs the full Xcode).

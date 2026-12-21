@@ -25,11 +25,7 @@ press_update() {
     open --env "CARDBACKUP_UPDATE_FEED=file://$work/feed.json" "$work/Card Backup.app"
     sleep 5
     screencapture -x "screenshots/$1.png"
-    osascript -e 'tell application "System Events" to tell process "CardBackup"
-        click menu bar item 1 of menu bar 2
-        delay 1
-        click menu item "Update Now" of menu 1 of menu bar item 1 of menu bar 2
-    end tell' || fail "couldn't press Update Now"
+    build/ui press "Update Now" || fail "couldn't press Update Now"
     sleep 8
 }
 

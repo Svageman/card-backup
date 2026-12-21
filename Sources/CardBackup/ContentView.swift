@@ -2,81 +2,100 @@ import BackupCore
 import SwiftUI
 
 struct ContentView: View {
-    static let size = CGSize(width: 480, height: 400)
+    static let size = CGSize(width: 300, height: 300)
 
     @ObservedObject var model: BackupModel
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 20) {
+        VStack(alignment: .leading, spacing: 12) {
             switch model.phase {
             case .setup: SetupView(model: model)
             case .running(let progress): RunningView(model: model, progress: progress)
             case .finished(let result): FinishedView(model: model, result: result)
             }
-            if let message = model.errorMessage {
-                Label(message, systemImage: "exclamationmark.triangle.fill")
-                    .foregroundStyle(.red)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
         }
-        .padding(28)
+        .padding(16)
         .frame(width: Self.size.width, height: Self.size.height, alignment: .topLeading)
+    }
+}
+
+private struct Header: View {
+    let title: String
+    var body: some View {
+        HStack(spacing: 8) {
+            Image(nsImage: NSApp.applicationIconImage).resizable().frame(width: 28, height: 28)
+            Text(title).font(.headline)
+        }
+    }
+}
+
+private struct ErrorText: View {
+    let message: String
+    var body: some View {
+        Text(message).font(.callout).foregroundStyle(.red).fixedSize(horizontal: false, vertical: true)
     }
 }
 
 private struct SetupView: View {
     @ObservedObject var model: BackupModel
     @ObservedObject private var updater = Updater.shared
+    @ObservedObject private var loginItem = LoginItem.shared
     @FocusState private var nameFocused: Bool
 
     var body: some View {
-        Text(model.card == nil ? "Insert a memory card" : "Back up your card")
-            .font(.title2.bold())
+        Header(title: model.card == nil ? "Insert a memory card" : "Back up your card")
 
         Form {
             Picker("Card", selection: $model.card) {
-                Text("No card selected").tag(URL?.none)
+                Text("None").tag(URL?.none)
                 ForEach(model.volumes) { volume in
                     Text(volume.name).tag(URL?.some(volume.url))
                 }
             }
-            LabeledContent("Back up to") {
+            LabeledContent("To") {
                 HStack {
-                    Text(model.destination?.lastPathComponent ?? "Not chosen yet")
+                    Text(model.destination?.lastPathComponent ?? "Not chosen")
                         .foregroundStyle(model.destination == nil ? .secondary : .primary)
+                        .lineLimit(1)
+                        .truncationMode(.middle)
                         .help(model.destination?.path ?? "")
                     Button("Choose…") { model.chooseDestination() }
                 }
             }
-            TextField("Project name", text: $model.projectName)
+            TextField("Project", text: $model.projectName, prompt: Text("New name, or one to add to"))
                 .focused($nameFocused)
                 .onSubmit { if model.canStart { model.start() } }
         }
         .onAppear { nameFocused = true }
 
-        Text("Use the same project name again to add another card to that project.")
-            .font(.callout)
-            .foregroundStyle(.secondary)
-
         HStack {
             Spacer()
             Button("Back Up Card") { model.start() }
                 .buttonStyle(.borderedProminent)
-                .controlSize(.large)
                 .disabled(!model.canStart)
         }
 
-        Spacer()
-        HStack {
-            if case .available = updater.state { Text("A new version is ready.") }
-            if case .failed(let message) = updater.state {
-                Text(message).fixedSize(horizontal: false, vertical: true)
+        // An error takes the place of the less important controls, so everything fits.
+        if let message = model.errorMessage {
+            ErrorText(message: message)
+        } else {
+            Spacer(minLength: 0)
+            Divider()
+            Toggle("Open quietly when I log in",
+                   isOn: Binding(get: { loginItem.isOn }, set: { loginItem.set($0) }))
+            if let problem = loginItem.problem { ErrorText(message: problem) }
+            HStack {
+                if case .available = updater.state { Text("A new version is ready.") }
+                if case .failed(let message) = updater.state {
+                    Text(message).lineLimit(2).help(message)
+                }
+                Spacer()
+                Button(updater.buttonTitle) { updater.buttonPressed() }.disabled(updater.isBusy)
             }
-            Spacer()
-            Button(updater.buttonTitle) { updater.buttonPressed() }.disabled(updater.isBusy)
+            .controlSize(.small)
+            .font(.caption)
+            .foregroundStyle(.secondary)
         }
-        .font(.callout)
-        .foregroundStyle(.secondary)
     }
 }
 
@@ -87,13 +106,13 @@ private struct RunningView: View {
     private var title: String {
         switch progress.stage {
         case .reading: return "Reading the card…"
-        case .comparing: return "Checking what's already backed up…"
+        case .comparing: return "Checking earlier copies…"
         case .copying: return "Copying and checking…"
         }
     }
 
     var body: some View {
-        Text(title).font(.title2.bold())
+        Header(title: title)
         if progress.stage == .reading {
             ProgressView().progressViewStyle(.linear)
         } else {
@@ -103,10 +122,15 @@ private struct RunningView: View {
                 Spacer()
                 Text("\(progress.filesDone + 1) of \(progress.filesTotal)").monospacedDigit()
             }
+            .font(.callout)
             .foregroundStyle(.secondary)
         }
+        Text("Leave the card and drive plugged in. You can close this panel and the backup carries on.")
+            .font(.callout)
+            .foregroundStyle(.secondary)
+            .fixedSize(horizontal: false, vertical: true)
+        Spacer(minLength: 0)
         HStack {
-            Text("Leave the card and drive plugged in.").foregroundStyle(.secondary)
             Spacer()
             Button("Cancel") { model.cancel() }
         }
@@ -126,44 +150,49 @@ private struct FinishedView: View {
 
     var body: some View {
         Label(title, systemImage: result.everythingMatches ? "checkmark.circle.fill" : "exclamationmark.triangle.fill")
-            .font(.title2.bold())
+            .font(.headline)
             .foregroundStyle(result.everythingMatches ? .green : .orange)
 
-        VStack(alignment: .leading, spacing: 6) {
+        VStack(alignment: .leading, spacing: 4) {
             Text("\(result.copied) copied and checked")
             if result.alreadyBackedUp > 0 { Text("\(result.alreadyBackedUp) already backed up, checked again") }
-            if !result.everythingMatches { Text("Keep the card as it is. Don't erase it yet.").bold() }
+            if !result.everythingMatches { Text("Don't erase the card yet.").bold() }
+            if model.ejected { Text("Ejected. You can take the card out.") }
         }
+        .font(.callout)
+
+        if let message = model.errorMessage { ErrorText(message: message) }
 
         if !result.problems.isEmpty {
             ScrollView {
-                VStack(alignment: .leading, spacing: 8) {
+                VStack(alignment: .leading, spacing: 6) {
                     ForEach(Array(result.problems.prefix(200).enumerated()), id: \.offset) { _, problem in
                         VStack(alignment: .leading) {
                             Text(problem.path)
-                            Text(problem.reason).font(.callout).foregroundStyle(.secondary)
+                            Text(problem.reason).foregroundStyle(.secondary)
                         }
                     }
                 }
+                .font(.caption)
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
-            .frame(maxHeight: 160)
         }
 
-        HStack {
-            if let report = result.report {
+        Spacer(minLength: 0)
+        if let report = result.report {
+            HStack {
                 Button("Show Files") { model.show(report.deletingLastPathComponent().deletingLastPathComponent()) }
                 Button("Show Report") { model.show(report) }
             }
+        }
+        HStack {
             Spacer()
-            if model.ejected {
-                Text("Ejected. You can take the card out.").foregroundStyle(.secondary)
-            } else if result.everythingMatches {
+            Button("Done") { model.startOver() }
+            if result.everythingMatches && !model.ejected {
                 Button("Eject Card") { model.ejectCard() }
                     .buttonStyle(.borderedProminent)
                     .keyboardShortcut(.defaultAction)
             }
-            Button("Done") { model.startOver() }
         }
     }
 }

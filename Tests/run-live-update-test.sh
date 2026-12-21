@@ -29,11 +29,7 @@ pkill -x CardBackup || true
 sleep 1
 open "$app"
 sleep 8
-osascript -e 'tell application "System Events" to tell process "CardBackup"
-    click menu bar item 1 of menu bar 2
-    delay 1
-    click menu item "Update Now" of menu 1 of menu bar item 1 of menu bar 2
-end tell'
+build/ui press "Update Now" || fail "couldn't press Update Now"
 for _ in $(seq 1 30); do
     sleep 1
     [ "$(installed_build)" = "$new_build" ] && break

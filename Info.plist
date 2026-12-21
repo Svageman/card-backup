@@ -8,9 +8,10 @@
 	<key>CFBundleName</key><string>Card Backup</string>
 	<key>CFBundleDisplayName</key><string>Card Backup</string>
 	<key>CFBundlePackageType</key><string>APPL</string>
-	<key>CFBundleShortVersionString</key><string>1.4</string>
+	<key>CFBundleShortVersionString</key><string>1.5</string>
 	<key>CFBundleVersion</key><string>4</string>
 	<key>LSMinimumSystemVersion</key><string>14.0</string>
+	<key>LSUIElement</key><true/>
 	<key>NSHighResolutionCapable</key><true/>
 	<key>NSRemovableVolumesUsageDescription</key><string>Card Backup reads your memory card and copies it to your hard drive.</string>
 	<key>NSDesktopFolderUsageDescription</key><string>Card Backup saves your files here if you choose a folder on the Desktop.</string>

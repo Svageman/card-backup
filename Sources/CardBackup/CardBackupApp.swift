@@ -4,81 +4,33 @@ import SwiftUI
 @main
 struct CardBackupApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) private var delegate
-    @ObservedObject private var model = BackupModel.shared
-    @ObservedObject private var updater = Updater.shared
 
     var body: some Scene {
-        // The icon in the top bar, next to the battery and clock.
-        MenuBarExtra {
-            MenuBarMenu(model: model, updater: updater, openWindow: { delegate.showWindow() })
-        } label: {
-            Image(systemName: model.menuBarIcon)
-            if let percent = model.percentDone { Text(percent) }
-        }
-    }
-}
-
-private struct MenuBarMenu: View {
-    @ObservedObject var model: BackupModel
-    @ObservedObject var updater: Updater
-    let openWindow: () -> Void
-
-    var body: some View {
-        Text(model.statusText)
-        Divider()
-        Button("Open Card Backup") { openWindow() }
-        if model.isRunning {
-            Button("Cancel Backup") { model.cancel() }
-        }
-        if model.canEject {
-            Button("Eject Card") {
-                model.ejectCard()
-                if model.errorMessage != nil { openWindow() }
-            }
-        }
-        Divider()
-        Button(updater.buttonTitle) {
-            updater.buttonPressed()
-            openWindow()
-        }
-        .disabled(updater.isBusy || model.isRunning)
-        Button("Quit Card Backup") { NSApp.terminate(nil) }
+        // Everything is shown by TopBarPanel. SwiftUI just needs at least one scene here.
+        Settings { EmptyView() }
     }
 }
 
 @MainActor
 final class AppDelegate: NSObject, NSApplicationDelegate {
-    private var window: NSWindow?
+    private var panel: TopBarPanel?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
-        BackupModel.shared.onCardInserted = { [weak self] in self?.showWindow() }
-        showWindow()
+        let panel = TopBarPanel()
+        self.panel = panel
+        BackupModel.shared.showPanel = { panel.show() }
+        let startsQuietly = LoginItem.shared.isLoginLaunch
+        LoginItem.shared.setUp()
         Updater.shared.check(quietly: true)
-    }
-
-    func showWindow() {
-        if window == nil {
-            let content = NSHostingController(rootView: ContentView(model: BackupModel.shared))
-            // The window keeps one size. Letting it resize to fit each screen crashes
-            // when progress updates arrive while macOS is still laying it out.
-            content.sizingOptions = []
-            let window = NSWindow(contentViewController: content)
-            window.setContentSize(ContentView.size)
-            window.title = "Card Backup"
-            window.styleMask = [.titled, .closable, .miniaturizable]
-            window.isReleasedWhenClosed = false
-            window.center()
-            self.window = window
+        if !startsQuietly {
+            // The icon needs a moment to get its place in the top bar.
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { panel.show() }
         }
-        NSApp.activate(ignoringOtherApps: true)
-        window?.makeKeyAndOrderFront(nil)
     }
 
-    /// Closing the window leaves the app in the top bar, ready for the next card.
-    func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { false }
-
+    /// Opening the app again, for example from Applications, shows the panel.
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows: Bool) -> Bool {
-        showWindow()
+        panel?.show()
         return false
     }
 

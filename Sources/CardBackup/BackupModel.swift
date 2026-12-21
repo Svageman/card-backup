@@ -27,8 +27,8 @@ final class BackupModel: ObservableObject {
     @Published var errorMessage: String?
     @Published var ejected = false
 
-    /// Opens the window when a camera card is plugged in.
-    var onCardInserted: () -> Void = {}
+    /// Drops the panel down from the top bar icon.
+    var showPanel: () -> Void = {}
 
     private var cancelFlag = CancelFlag()
     private static let destinationKey = "destination"
@@ -95,7 +95,7 @@ final class BackupModel: ObservableObject {
         guard !isRunning, let url, let volume = volumes.first(where: { $0.url.path == url.path }), volume.looksLikeCard else { return }
         startOver()
         card = volume.url
-        onCardInserted()
+        showPanel()
     }
 
     func refreshVolumes() {
@@ -117,6 +117,7 @@ final class BackupModel: ObservableObject {
     }
 
     func chooseDestination() {
+        defer { showPanel() } // choosing a folder closes the panel
         let panel = NSOpenPanel()
         panel.canChooseFiles = false
         panel.canChooseDirectories = true
@@ -124,6 +125,7 @@ final class BackupModel: ObservableObject {
         panel.prompt = "Choose"
         panel.message = "Choose your hard drive, or a folder on it."
         panel.directoryURL = destination ?? URL(fileURLWithPath: "/Volumes")
+        NSApp.activate(ignoringOtherApps: true)
         guard panel.runModal() == .OK, let url = panel.url else { return }
         destination = url
         UserDefaults.standard.set(url.path, forKey: Self.destinationKey)
