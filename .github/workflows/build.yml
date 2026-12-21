@@ -5,7 +5,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write # needed to publish the finished app under Releases
 
 jobs:
   build:
@@ -44,7 +44,12 @@ jobs:
           if-no-files-found: ignore
       - name: Zip the app
         run: ditto -c -k --keepParent "build/Card Backup.app" "build/Card Backup.zip"
-      - uses: actions/upload-artifact@v4
-        with:
-          name: card-backup-app
-          path: build/Card Backup.zip
+      - name: Publish the app under Releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mv "build/Card Backup.zip" build/Card-Backup.zip
+          gh release create "build-$GITHUB_RUN_NUMBER" --target "$GITHUB_SHA" \
+            --title "Card Backup, build $GITHUB_RUN_NUMBER" \
+            --notes "Download Card-Backup.zip below. The pictures are from the automatic test." \
+            build/Card-Backup.zip screenshots/*.png
