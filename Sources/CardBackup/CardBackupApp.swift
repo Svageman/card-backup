@@ -1,4 +1,5 @@
 import AppKit
+import BackupCore
 import SwiftUI
 
 @main
@@ -46,6 +47,20 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationDidFinishLaunching(_ notification: Notification) {
         BackupModel.shared.onCardInserted = { [weak self] in self?.showWindow() }
         showWindow()
+        stress(0)
+    }
+
+    /// Test only: switches screens and progress text as fast as possible.
+    func stress(_ n: Int) {
+        let model = BackupModel.shared
+        if n >= 12000 { print("STRESS SURVIVED"); exit(0) }
+        if n % 40 == 0 { model.phase = .setup; model.errorMessage = n % 80 == 0 ? String(repeating: "long message ", count: n % 23) : nil }
+        else if n % 40 < 4 { model.phase = .running(BackupProgress(stage: .reading)) }
+        else {
+            model.phase = .running(BackupProgress(stage: n % 40 < 8 ? .comparing : .copying, fileName: "DSC\(n).ARW",
+                                                  filesDone: n, filesTotal: 12000, fraction: Double(n) / 12000))
+        }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.002) { self.stress(n + 1) }
     }
 
     func showWindow() {
@@ -53,9 +68,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             let content = NSHostingController(rootView: ContentView(model: BackupModel.shared))
             // The window keeps one size. Letting it resize to fit each screen crashes
             // when progress updates arrive while macOS is still laying it out.
-            content.sizingOptions = []
+            let old = ProcessInfo.processInfo.environment["OLD_SIZING"] != nil
+            content.sizingOptions = old ? .preferredContentSize : []
             let window = NSWindow(contentViewController: content)
-            window.setContentSize(ContentView.size)
+            if !old { window.setContentSize(ContentView.size) }
             window.title = "Card Backup"
             window.styleMask = [.titled, .closable, .miniaturizable]
             window.isReleasedWhenClosed = false

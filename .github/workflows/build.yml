@@ -1,49 +1,15 @@
-name: Build Card Backup
-
-on:
-  push:
-  workflow_dispatch:
-
-permissions:
-  contents: write # needed to publish the finished app under Releases
-
+name: Window stress
+on: push
 jobs:
-  build:
+  stress:
     runs-on: macos-26
-    timeout-minutes: 15
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
-      - name: Run the tests
-        run: swift test
-      - name: Build the app
-        run: OPEN_APP=no ./build-app.sh
-      - name: Run the tests again on an exFAT disk, the format most cards and drives use
-        run: |
-          hdiutil create -size 600m -fs ExFAT -volname TESTDRIVE drive.dmg
-          hdiutil attach drive.dmg
-          mkdir /Volumes/TESTDRIVE/tmp
-          TMPDIR=/Volumes/TESTDRIVE/tmp swift test
-      - name: Back up a card through the app itself
-        run: ./Tests/run-app-test.sh
-      - name: Save pictures of the test
-        if: always()
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          ls screenshots/*.png || exit 0
-          gh release view test-pictures >/dev/null 2>&1 ||
-            gh release create test-pictures --prerelease --title "Test pictures" --notes "From the latest automatic tests."
-          for f in screenshots/*.png; do cp "$f" "screenshots/$GITHUB_REF_NAME-$(basename "$f")"; done
-          gh release upload test-pictures --clobber screenshots/"$GITHUB_REF_NAME"-*.png
-      - name: Zip the app
-        run: ditto -c -k --keepParent "build/Card Backup.app" "build/Card Backup.zip"
-      - name: Publish the app under Releases
-        if: github.ref == 'refs/heads/main'
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          mv "build/Card Backup.zip" build/Card-Backup.zip
-          gh release create "build-$GITHUB_RUN_NUMBER" --target "$GITHUB_SHA" \
-            --title "Card Backup, build $GITHUB_RUN_NUMBER" \
-            --notes "Download Card-Backup.zip below." \
-            build/Card-Backup.zip
+      - run: OPEN_APP=no ./build-app.sh
+      - run: |
+          app="build/Card Backup.app/Contents/MacOS/CardBackup"
+          for i in 1 2 3; do
+            echo "OLD run $i"; OLD_SIZING=1 "$app" 2>&1 | tail -c 1500 || true
+            echo "NEW run $i"; "$app" 2>&1 | tail -c 1500 || true
+          done

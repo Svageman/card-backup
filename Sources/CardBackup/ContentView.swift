@@ -20,7 +20,7 @@ struct ContentView: View {
             }
         }
         .padding(28)
-        .frame(width: Self.size.width, height: Self.size.height, alignment: .topLeading)
+        .frame(width: Self.size.width, height: ProcessInfo.processInfo.environment["OLD_SIZING"] != nil ? nil : Self.size.height, alignment: .topLeading)
     }
 }
 
