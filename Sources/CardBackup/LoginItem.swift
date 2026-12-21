@@ -44,7 +44,16 @@ final class LoginItem: ObservableObject {
     var isLoginLaunch: Bool {
         guard service.status == .enabled,
               let dock = NSRunningApplication.runningApplications(withBundleIdentifier: "com.apple.dock").first,
-              let started = dock.launchDate else { return false }
+              let started = Self.startTime(of: dock.processIdentifier) else { return false }
         return Date().timeIntervalSince(started) < 60
+    }
+
+    /// Asks the system directly, because `launchDate` is empty for the Dock.
+    private static func startTime(of process: pid_t) -> Date? {
+        var info = kinfo_proc()
+        var size = MemoryLayout<kinfo_proc>.stride
+        var query: [Int32] = [CTL_KERN, KERN_PROC, KERN_PROC_PID, process]
+        guard sysctl(&query, UInt32(query.count), &info, &size, nil, 0) == 0, size > 0 else { return nil }
+        return Date(timeIntervalSince1970: Double(info.kp_proc.p_starttime.tv_sec))
     }
 }
