@@ -51,8 +51,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     func showWindow() {
         if window == nil {
             let content = NSHostingController(rootView: ContentView(model: BackupModel.shared))
-            content.sizingOptions = .preferredContentSize
+            // The window keeps one size. Letting it resize to fit each screen crashes
+            // when progress updates arrive while macOS is still laying it out.
+            content.sizingOptions = []
             let window = NSWindow(contentViewController: content)
+            window.setContentSize(ContentView.size)
             window.title = "Card Backup"
             window.styleMask = [.titled, .closable, .miniaturizable]
             window.isReleasedWhenClosed = false

@@ -2,6 +2,8 @@ import BackupCore
 import SwiftUI
 
 struct ContentView: View {
+    static let size = CGSize(width: 480, height: 400)
+
     @ObservedObject var model: BackupModel
 
     var body: some View {
@@ -18,7 +20,7 @@ struct ContentView: View {
             }
         }
         .padding(28)
-        .frame(width: 480)
+        .frame(width: Self.size.width, height: Self.size.height, alignment: .topLeading)
     }
 }
 
@@ -132,7 +134,7 @@ private struct FinishedView: View {
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
-            .frame(height: 160)
+            .frame(maxHeight: 160)
         }
 
         HStack {
