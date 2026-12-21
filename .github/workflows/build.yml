@@ -17,12 +17,31 @@ jobs:
         run: swift test
       - name: Build the app
         run: OPEN_APP=no ./build-app.sh
-      - name: Check the app starts
+      - name: Run the tests again on an exFAT disk, the format most cards and drives use
         run: |
-          "build/Card Backup.app/Contents/MacOS/CardBackup" & pid=$!
-          sleep 8
-          kill -0 $pid
-          kill $pid
+          hdiutil create -size 600m -fs ExFAT -volname TESTDRIVE drive.dmg
+          hdiutil attach drive.dmg
+          mkdir /Volumes/TESTDRIVE/tmp
+          TMPDIR=/Volumes/TESTDRIVE/tmp swift test
+      - name: Check the app starts and notices a card
+        run: |
+          mkdir -p card/DCIM/100TEST screenshots
+          cp Tests/BackupCoreTests/Samples/a.jpg card/DCIM/100TEST/DSC00001.JPG
+          hdiutil create -srcfolder card -fs ExFAT -volname TESTCARD card.dmg
+          defaults write local.cardbackup.app destination /Volumes/TESTDRIVE
+          open "build/Card Backup.app"
+          sleep 6
+          screencapture -x screenshots/1-started.png
+          hdiutil attach card.dmg
+          sleep 6
+          screencapture -x screenshots/2-card-inserted.png
+          pgrep -x CardBackup
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: screenshots
+          path: screenshots
+          if-no-files-found: ignore
       - name: Zip the app
         run: ditto -c -k --keepParent "build/Card Backup.app" "build/Card Backup.zip"
       - uses: actions/upload-artifact@v4

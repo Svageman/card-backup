@@ -7,6 +7,14 @@ public struct BackupProgress: Sendable {
     public var filesDone = 0
     public var filesTotal = 0
     public var fraction = 0.0
+
+    public init(stage: Stage, fileName: String = "", filesDone: Int = 0, filesTotal: Int = 0, fraction: Double = 0) {
+        self.stage = stage
+        self.fileName = fileName
+        self.filesDone = filesDone
+        self.filesTotal = filesTotal
+        self.fraction = fraction
+    }
 }
 
 public struct BackupResult: Sendable {
