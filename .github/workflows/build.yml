@@ -1,0 +1,31 @@
+name: Build Card Backup
+
+on:
+  push:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: macos-26
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run the tests
+        run: swift test
+      - name: Build the app
+        run: OPEN_APP=no ./build-app.sh
+      - name: Check the app starts
+        run: |
+          "build/Card Backup.app/Contents/MacOS/CardBackup" & pid=$!
+          sleep 8
+          kill -0 $pid
+          kill $pid
+      - name: Zip the app
+        run: ditto -c -k --keepParent "build/Card Backup.app" "build/Card Backup.zip"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: card-backup-app
+          path: build/Card Backup.zip
