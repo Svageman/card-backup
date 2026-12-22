@@ -29,6 +29,8 @@ pkill -x CardBackup || true
 sleep 1
 open "$app"
 sleep 8
+# The login test just restarted the Dock, so the app may have started quietly.
+build/ui has "Back Up Card" || { build/ui icon; sleep 2; }
 build/ui press "Update Now" || fail "couldn't press Update Now"
 for _ in $(seq 1 30); do
     sleep 1
